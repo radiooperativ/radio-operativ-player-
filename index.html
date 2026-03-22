@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio Operativ Live</title>
+  <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet">
+  <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+
+    .player-wrapper {
+      width: 100%;
+      max-width: 960px;
+      position: relative;
+    }
+
+    .live-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,0,0,0.7);
+      border: 1px solid #ff2d2d;
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #ff2d2d;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .live-text {
+      color: #ff2d2d;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    .video-js {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 16/9;
+    }
+
+    .video-js .vjs-big-play-button {
+      background: rgba(255, 45, 45, 0.85);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      width: 64px;
+      height: 64px;
+      line-height: 64px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      transition: background 0.2s;
+    }
+
+    .video-js:hover .vjs-big-play-button {
+      background: rgba(255, 45, 45, 1);
+    }
+
+    .video-js .vjs-control-bar {
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    }
+
+    .video-js .vjs-play-progress {
+      background: #ff2d2d;
+    }
+
+    .video-js .vjs-volume-level {
+      background: #ff2d2d;
+    }
+  </style>
+</head>
+<body>
+  <div class="player-wrapper">
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span class="live-text">LIVE</span>
+    </div>
+    <video
+      id="radio-operativ-player"
+      class="video-js vjs-big-play-centered vjs-theme-city"
+      controls
+      autoplay
+      muted
+      preload="auto"
+      data-setup='{}'>
+      <source src="http://195.201.31.152:8888/memfs/548022ea-47ca-4c1f-a197-784039f0b1a9.m3u8" type="application/x-mpegURL">
+      <p class="vjs-no-js">Pentru a vizualiza acest stream, activați JavaScript.</p>
+    </video>
+  </div>
+
+  <script>
+    var player = videojs('radio-operativ-player', {
+      liveui: true,
+      fluid: true,
+      html5: {
+        vhs: {
+          overrideNative: true
+        }
+      }
+    });
+
+    player.on('error', function() {
+      console.log('Stream error - retrying...');
+      setTimeout(function() {
+        player.src({
+          src: 'http://195.201.31.152:8888/memfs/548022ea-47ca-4c1f-a197-784039f0b1a9.m3u8',
+          type: 'application/x-mpegURL'
+        });
+        player.play();
+      }, 5000);
+    });
+  </script>
+</body>
+</html>
