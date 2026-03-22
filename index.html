@@ -1,27 +1,35 @@
+
 <!DOCTYPE html>
 <html lang="ro">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Radio Operativ Live</title>
-  <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet">
-  <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       background: #000;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      font-family: 'Courier New', monospace;
+      overflow: hidden;
     }
 
-    .player-wrapper {
+    .wrapper {
+      position: relative;
       width: 100%;
       max-width: 960px;
-      position: relative;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16/9;
+      background: #000;
     }
 
     .live-badge {
@@ -32,23 +40,24 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      background: rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.75);
       border: 1px solid #ff2d2d;
       padding: 4px 10px;
       border-radius: 2px;
+      pointer-events: none;
     }
 
-    .live-dot {
+    .dot {
       width: 8px;
       height: 8px;
       background: #ff2d2d;
       border-radius: 50%;
-      animation: pulse 1.5s infinite;
+      animation: blink 1.5s infinite;
     }
 
-    @keyframes pulse {
+    @keyframes blink {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
+      50% { opacity: 0.2; }
     }
 
     .live-text {
@@ -56,85 +65,80 @@
       font-size: 11px;
       font-weight: bold;
       letter-spacing: 2px;
+      font-family: 'Courier New', monospace;
     }
 
-    .video-js {
-      width: 100% !important;
-      height: auto !important;
-      aspect-ratio: 16/9;
-    }
-
-    .video-js .vjs-big-play-button {
-      background: rgba(255, 45, 45, 0.85);
-      border: 2px solid #fff;
-      border-radius: 50%;
-      width: 64px;
-      height: 64px;
-      line-height: 64px;
+    .error-msg {
+      display: none;
+      position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      margin: 0;
-      transition: background 0.2s;
-    }
-
-    .video-js:hover .vjs-big-play-button {
-      background: rgba(255, 45, 45, 1);
-    }
-
-    .video-js .vjs-control-bar {
-      background: linear-gradient(transparent, rgba(0,0,0,0.85));
-    }
-
-    .video-js .vjs-play-progress {
-      background: #ff2d2d;
-    }
-
-    .video-js .vjs-volume-level {
-      background: #ff2d2d;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      text-align: center;
+      background: rgba(0,0,0,0.8);
+      padding: 16px 24px;
+      border: 1px solid #ff2d2d;
+      border-radius: 4px;
     }
   </style>
 </head>
 <body>
-  <div class="player-wrapper">
+  <div class="wrapper">
     <div class="live-badge">
-      <div class="live-dot"></div>
+      <div class="dot"></div>
       <span class="live-text">LIVE</span>
     </div>
-    <video
-      id="radio-operativ-player"
-      class="video-js vjs-big-play-centered vjs-theme-city"
-      controls
-      autoplay
-      muted
-      preload="auto"
-      data-setup='{}'>
-      <source src="http://195.201.31.152:8888/memfs/548022ea-47ca-4c1f-a197-784039f0b1a9.m3u8" type="application/x-mpegURL">
-      <p class="vjs-no-js">Pentru a vizualiza acest stream, activați JavaScript.</p>
-    </video>
+    <video id="video" controls autoplay muted playsinline></video>
+    <div class="error-msg" id="error">
+      ⚠️ Streamul nu este disponibil momentan.<br>Încearcă din nou în câteva secunde.
+    </div>
   </div>
 
   <script>
-    var player = videojs('radio-operativ-player', {
-      liveui: true,
-      fluid: true,
-      html5: {
-        vhs: {
-          overrideNative: true
-        }
-      }
-    });
+    var HLS_URL = 'http://195.201.31.152:8888/memfs/548022ea-47ca-4c1f-a197-784039f0b1a9.m3u8';
+    var video = document.getElementById('video');
+    var errorDiv = document.getElementById('error');
 
-    player.on('error', function() {
-      console.log('Stream error - retrying...');
-      setTimeout(function() {
-        player.src({
-          src: 'http://195.201.31.152:8888/memfs/548022ea-47ca-4c1f-a197-784039f0b1a9.m3u8',
-          type: 'application/x-mpegURL'
+    function initPlayer() {
+      errorDiv.style.display = 'none';
+
+      if (Hls.isSupported()) {
+        var hls = new Hls({
+          enableWorker: true,
+          lowLatencyMode: true,
+          backBufferLength: 90
         });
-        player.play();
-      }, 5000);
-    });
+
+        hls.loadSource(HLS_URL);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+          video.play().catch(function() {});
+        });
+
+        hls.on(Hls.Events.ERROR, function(event, data) {
+          if (data.fatal) {
+            errorDiv.style.display = 'block';
+            setTimeout(function() {
+              hls.destroy();
+              initPlayer();
+            }, 5000);
+          }
+        });
+
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Safari native HLS
+        video.src = HLS_URL;
+        video.play().catch(function() {});
+      } else {
+        errorDiv.style.display = 'block';
+      }
+    }
+
+    initPlayer();
   </script>
 </body>
 </html>
